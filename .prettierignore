@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+coverage/
+.wrangler/
+pnpm-lock.yaml
+pnpm-workspace.yaml
+PROJECT_CONTEXT.md
+AGENTS.md
