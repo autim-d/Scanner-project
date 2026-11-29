@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply invite-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply invite-db --remote",
-    "db:seed:local": "tsx scripts/seed.ts"
+    "db:seed:local": "tsx scripts/seed.ts",
+    "load-test": "tsx scripts/load-test.ts"
   },
   "dependencies": {
     "@invite/shared": "workspace:*",

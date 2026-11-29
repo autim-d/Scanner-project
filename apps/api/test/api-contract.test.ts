@@ -651,4 +651,68 @@ describe('invite-api full contract', () => {
     expect(goodPurge.body.purgedInvitations).toBe(3);
     expect(goodPurge.body.purgedScanEvents).toBeGreaterThanOrEqual(4);
   });
+
+  it('delivers newly appended invitations and new custom types in POST /api/scanner/sync delta', async () => {
+    const created = await apiJson('/api/events', {
+      method: 'POST',
+      headers: ADMIN_HEADERS,
+      body: JSON.stringify({
+        title: 'Delta Append Event',
+        message: 'Welcome',
+        seatsPerInvitation: 1,
+        types: [{ kind: 'regular', name: 'Regular', color: DEFAULT_TYPE_COLORS.regular, count: 1 }],
+      }),
+    });
+    expect(created.response.status).toBe(201);
+    const eventId = created.body.event.id as string;
+    const regularTypeId = (created.body.types as Array<{ id: string }>)[0]!.id;
+
+    const scRes = await apiJson(`/api/events/${eventId}/scanners`, {
+      method: 'POST',
+      headers: ADMIN_HEADERS,
+      body: JSON.stringify({ name: 'Gate 1' }),
+    });
+    const scannerKey = scRes.body.key as string;
+
+    const firstSync = await apiJson('/api/scanner/sync', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${scannerKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId: 'dev-1', events: [] }),
+    });
+    expect(firstSync.response.status).toBe(200);
+    const cursor = firstSync.body.cursor as string;
+
+    // Ensure created_at of appended invitations is strictly > cursor
+    await new Promise((resolve) => setTimeout(resolve, 15));
+
+    const appendRes = await apiJson(`/api/events/${eventId}/invitations`, {
+      method: 'POST',
+      headers: ADMIN_HEADERS,
+      body: JSON.stringify({ typeId: regularTypeId, count: 2 }),
+    });
+    expect(appendRes.response.status).toBe(201);
+
+    const newTypeRes = await apiJson(`/api/events/${eventId}/types`, {
+      method: 'POST',
+      headers: ADMIN_HEADERS,
+      body: JSON.stringify({
+        kind: 'custom',
+        name: 'Media',
+        color: PALETTE_COLORS[0],
+        count: 1,
+      }),
+    });
+    expect(newTypeRes.response.status).toBe(201);
+
+    const secondSync = await apiJson('/api/scanner/sync', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${scannerKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId: 'dev-1', cursor, events: [] }),
+    });
+    expect(secondSync.response.status).toBe(200);
+    const deltaNumbers = (secondSync.body.delta as Array<{ number: number }>).map((d) => d.number);
+    expect(deltaNumbers).toEqual([2, 3, 4]);
+    const syncedTypeNames = (secondSync.body.types as Array<{ name: string }>).map((t) => t.name);
+    expect(syncedTypeNames).toEqual(['Regular', 'Media']);
+  });
 });

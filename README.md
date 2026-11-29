@@ -145,3 +145,11 @@ See [SECURITY.md](./SECURITY.md) for the full threat model and implemented contr
 - **Rate limiting (Workers Free `[[ratelimits]]`):** `RL_GLOBAL` (120 req/60s per `CF-Connecting-IP`), `RL_AUTH_FAIL` (10 failed auths/60s per IP), and `RL_SYNC` (30 syncs/60s per scanner+IP).
 - **Security headers & strict input validation:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` on API & Pages (`apps/dashboard/public/_headers`); strict Zod schemas (`.strict()`); 512 KiB streaming JSON body cap; CSV formula-injection prefixing.
 - **Post-event purge:** Use the **Danger Zone** in Event Detail (requires typing `PURGE`) or `POST /api/events/:id/purge` with `{"confirm": true}` to delete `scan_events`, `invitations`, and `design_assets`, archive the event, and revoke active scanners.
+
+## Release, Dry Run & Event-Day Operations
+
+- **Deployment & APK Sideloading:** [DEPLOYMENT.md](./DEPLOYMENT.md) (`pnpm deploy:api`, `pnpm deploy:dashboard`, `flutter build apk --release`)
+- **Load & Behavior Simulation:** `pnpm load-test -- --url <API_URL> --secret <ADMIN_SECRET>` (simulates 3 scanners x 300 scans across 3 types with overlaps)
+- **Pre-Event Dry Run:** [DRY_RUN.md](./DRY_RUN.md)
+- **Event-Day Runbook:** [EVENT_DAY_RUNBOOK.md](./EVENT_DAY_RUNBOOK.md)
+- **MVP Acceptance Matrix:** [ACCEPTANCE_MATRIX.md](./ACCEPTANCE_MATRIX.md)

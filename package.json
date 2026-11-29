@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @invite/api --filter @invite/dashboard dev",
     "build": "pnpm --filter @invite/dashboard build",
+    "deploy:api": "pnpm --filter @invite/api deploy",
+    "deploy:dashboard": "pnpm --filter @invite/dashboard deploy",
+    "load-test": "pnpm --filter @invite/api load-test",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "format": "prettier --write .",

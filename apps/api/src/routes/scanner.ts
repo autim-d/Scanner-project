@@ -302,7 +302,7 @@ scannerRoutes.post('/sync', async (c) => {
           number: inv.number,
           typeId: inv.type_id,
           firstScannedAt: inv.used_at,
-          firstScanner: inv.scanner_name ?? 'Admin',
+          firstScanner: inv.scanner_name ?? '__SERVER__',
         });
       }
     }
@@ -367,7 +367,8 @@ scannerRoutes.post('/sync', async (c) => {
          FROM invitations i
          WHERE i.event_id = ?
            AND (
-             (i.updated_at IS NOT NULL AND i.updated_at > ?)
+             i.created_at > ?
+             OR (i.updated_at IS NOT NULL AND i.updated_at > ?)
              OR (
                i.status = 'used'
                AND (i.used_by_scanner IS NULL OR i.used_by_scanner != ?)
@@ -385,7 +386,15 @@ scannerRoutes.post('/sync', async (c) => {
            )
          ORDER BY i.number ASC`
       )
-        .bind(scanner.eventId, sinceCursor, scanner.id, sinceCursor, scanner.id, sinceCursor)
+        .bind(
+          scanner.eventId,
+          sinceCursor,
+          sinceCursor,
+          scanner.id,
+          sinceCursor,
+          scanner.id,
+          sinceCursor
+        )
         .all<{
           number: number;
           type_id: string;

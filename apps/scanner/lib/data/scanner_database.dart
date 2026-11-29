@@ -72,6 +72,32 @@ class ScannerDatabase {
 
   Future<void> close() => _db.close();
 
+  Future<void> _reapplyPendingScans(Transaction txn) async {
+    final pendingRows = await txn.rawQuery('''
+      SELECT p.id, p.token_hash, p.result, p.scanned_at, h.used_by
+      FROM pending_scans p
+      LEFT JOIN scan_history h ON h.id = p.id
+      WHERE p.result IN ('VALID', 'MANUAL_VALID')
+      ORDER BY p.scanned_at ASC
+    ''');
+
+    for (final row in pendingRows) {
+      final hash = row['token_hash'] as String;
+      final scannedAt = row['scanned_at'] as String;
+      final usedBy = (row['used_by'] as String?) ?? '__LOCAL__';
+      await txn.rawUpdate(
+        '''
+        UPDATE invitations
+        SET used_at = CASE WHEN used_at IS NULL OR used_at > ? THEN ? ELSE used_at END,
+            used_by = CASE WHEN used_at IS NULL OR used_at > ? THEN ? ELSE used_by END,
+            pending_sync = 1
+        WHERE token_hash = ? OR manual_hash = ?
+        ''',
+        [scannedAt, scannedAt, scannedAt, usedBy, hash, hash],
+      );
+    }
+  }
+
   Future<void> replaceManifest({
     required List<InvitationTypeModel> types,
     required List<InvitationRecord> invitations,
@@ -79,8 +105,6 @@ class ScannerDatabase {
     await _db.transaction((txn) async {
       await txn.delete('types');
       await txn.delete('invitations');
-      await txn.delete('pending_scans');
-      await txn.delete('scan_history');
 
       final batch = txn.batch();
       for (var i = 0; i < types.length; i++) {
@@ -106,6 +130,7 @@ class ScannerDatabase {
         });
       }
       await batch.commit(noResult: true);
+      await _reapplyPendingScans(txn);
     });
   }
 
@@ -129,6 +154,7 @@ class ScannerDatabase {
         );
       }
       await batch.commit(noResult: true);
+      await _reapplyPendingScans(txn);
     });
   }
 

@@ -332,4 +332,81 @@ void main() {
     // Existing manifest remains intact
     expect(await db.findByTokenHash(sha256Hex(tok1)), isNotNull);
   });
+
+  test('replaceManifest and appendManifestPage preserve pending_scans, scan_history, and local used state', () async {
+    final db = await openMemDb();
+    addTearDown(db.close);
+
+    final tok1 = 'tok_0001_pending_12345';
+    final tok2 = 'tok_0002_pending_67890';
+    final tok3 = 'tok_0003_appended_1111';
+
+    await db.replaceManifest(
+      types: [regType],
+      invitations: [
+        InvitationRecord(
+          number: 1,
+          typeId: regType.id,
+          tokenHash: sha256Hex(tok1),
+          manualHash: sha256Hex('0001-AAAA'),
+        ),
+        InvitationRecord(
+          number: 2,
+          typeId: regType.id,
+          tokenHash: sha256Hex(tok2),
+          manualHash: sha256Hex('0002-BBBB'),
+        ),
+      ],
+    );
+
+    final verifier = VerificationService(
+      db: db,
+      clock: () => DateTime.utc(2026, 11, 29, 12, 0, 0),
+    );
+    final scan1 = await verifier.verifyQrPayload(tok1, deviceName: 'Gate 1');
+    final scan2 = await verifier.verifyQrPayload(tok2, deviceName: 'Gate 1');
+    expect(scan1.result, ScanResultKind.valid);
+    expect(scan2.result, ScanResultKind.valid);
+    expect(await db.getPendingCount(), 2);
+
+    // Re-download manifest (page 1 has #1, page 2 has #2 and newly appended #3)
+    await db.replaceManifest(
+      types: [regType],
+      invitations: [
+        InvitationRecord(
+          number: 1,
+          typeId: regType.id,
+          tokenHash: sha256Hex(tok1),
+          manualHash: sha256Hex('0001-AAAA'),
+        ),
+      ],
+    );
+    await db.appendManifestPage([
+      InvitationRecord(
+        number: 2,
+        typeId: regType.id,
+        tokenHash: sha256Hex(tok2),
+        manualHash: sha256Hex('0002-BBBB'),
+      ),
+      InvitationRecord(
+        number: 3,
+        typeId: regType.id,
+        tokenHash: sha256Hex(tok3),
+        manualHash: sha256Hex('0003-CCCC'),
+      ),
+    ]);
+
+    expect(await db.getPendingCount(), 2);
+    final history = await db.queryHistory();
+    expect(history.length, 2);
+
+    final inv1After = await db.findByTokenHash(sha256Hex(tok1));
+    final inv2After = await db.findByTokenHash(sha256Hex(tok2));
+    final inv3After = await db.findByTokenHash(sha256Hex(tok3));
+    expect(inv1After?.isUsed, isTrue);
+    expect(inv1After?.pendingSync, isTrue);
+    expect(inv2After?.isUsed, isTrue);
+    expect(inv2After?.pendingSync, isTrue);
+    expect(inv3After?.isUsed, isFalse);
+  });
 }
