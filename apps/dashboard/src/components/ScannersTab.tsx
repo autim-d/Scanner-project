@@ -15,10 +15,11 @@ export function ScannersTab({ eventId, scanners, onChanged }: ScannersTabProps) 
   const { t, locale } = useI18n();
   const { api } = useAuth();
 
-  const configuredApiBase = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').trim();
+  const configuredApiBase = (
+    (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
+  ).trim();
   const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  const isLocalhost =
-    hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+  const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
   const missingProdApiBase = !configuredApiBase && !isLocalhost;
   const effectiveApiBase =
     configuredApiBase || (typeof window !== 'undefined' ? window.location.origin : '');

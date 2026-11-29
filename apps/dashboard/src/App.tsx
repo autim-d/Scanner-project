@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from './i18n/I18nProvider.js';
 import { useAuth } from './lib/auth.js';
 import { CreateEventWizardPage } from './pages/CreateEventWizardPage.js';
-import { DesignPlaceholderPage } from './pages/DesignPlaceholderPage.js';
+import { DesignStudioPage } from './pages/DesignStudioPage.js';
 import { EventDetailPage } from './pages/EventDetailPage.js';
 import { EventsListPage } from './pages/EventsListPage.js';
 import { LoginPage } from './pages/LoginPage.js';
@@ -45,7 +45,7 @@ export function App() {
     const designMatch = /^\/events\/([^/]+)\/design$/.exec(path);
     if (designMatch?.[1]) {
       return (
-        <DesignPlaceholderPage eventId={decodeURIComponent(designMatch[1])} onNavigate={navigate} />
+        <DesignStudioPage eventId={decodeURIComponent(designMatch[1])} onNavigate={navigate} />
       );
     }
 

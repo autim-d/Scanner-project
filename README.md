@@ -123,3 +123,17 @@ curl http://127.0.0.1:8787/api/health
 6. Open the **Invitations** tab: filter by type (`VIP`, `Press`, `Regular`), clear filter, search `#0457`, click the label cell on `#0457` to edit and save a label, and test **Mark as Used** -> confirm in the dialog.
 7. Return to **Overview**, click **Edit Type** on `"Press"` and rename it (e.g. `"Media"`).
 8. Open the **Scanners** tab: create a scanner (`"Gate 1"`), verify the one-time key + pairing QR modal, close it, then click **Revoke** and confirm.
+
+## Manual Test Script (Stage 4 — Design Studio & Export)
+
+1. From Event Detail, click **Design Studio & Export** (`/events/:id/design`).
+2. On the **Regular** tab, upload a background image (JPG/PNG/WebP; automatically downscaled to `<= 1600px` / `<= 1.5 MB`), drag/resize the QR box and message box, customize typography (`Cairo`, `Tajawal`, or `Amiri`) and chip/accent toggles, then click **Save Design**.
+3. Switch to **VIP** (or a custom type tab), choose **Regular** in **Copy design from**, click **Copy**, adjust as needed, and click **Save Design**.
+4. Click **Preview Invitation** to inspect the rendered invitation modal, then close it.
+5. In **Export Invitations**, choose **JPEG** or **PNG** and **All types** (or **Selected types only**), then click **Export ZIP** (chunks into `<= 150` images per ZIP part).
+
+### Stage 4 Dependencies
+
+- `fflate` (`apps/dashboard`): Lightweight streaming ZIP writer (`ZipPassThrough`) to package up to 800+ invitations in `<= 150`-image ZIP parts client-side.
+- `@napi-rs/canvas` (`apps/dashboard`, dev): Native Node Canvas implementation used in Vitest to verify 2D rendering and 800-image export performance.
+- `jsqr` (`apps/dashboard`, dev): Pure-JS QR decoder used in Vitest to verify rendered QR payloads before and after JPEG compression.

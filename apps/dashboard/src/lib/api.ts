@@ -55,7 +55,10 @@ export class ChunkedCreationError extends Error {
   }
 }
 
-async function parseApiError(response: Response, fallbackCode = 'HTTP_ERROR'): Promise<ApiClientError> {
+async function parseApiError(
+  response: Response,
+  fallbackCode = 'HTTP_ERROR'
+): Promise<ApiClientError> {
   let code = fallbackCode;
   let message = response.statusText || 'Request failed';
   try {
@@ -320,6 +323,71 @@ export function createApiClient(
         throw await parseApiError(response, 'EXPORT_FAILED');
       }
       return response.blob();
+    },
+
+    async uploadDesignAsset(
+      eventId: string,
+      typeId: string,
+      blob: Blob
+    ): Promise<{ ok: true; typeId: string; mime: string; byteSize: number }> {
+      const secret = getSecret();
+      const headers = new Headers();
+      if (secret) {
+        headers.set('Authorization', `Bearer ${secret}`);
+      }
+      headers.set('Content-Type', blob.type || 'image/jpeg');
+      const response = await fetch(
+        `${normalizedBase}/api/events/${encodeURIComponent(eventId)}/types/${encodeURIComponent(typeId)}/design-asset`,
+        {
+          method: 'PUT',
+          headers,
+          body: blob,
+        }
+      );
+      if (!response.ok) {
+        throw await parseApiError(response, 'UPLOAD_FAILED');
+      }
+      return (await response.json()) as {
+        ok: true;
+        typeId: string;
+        mime: string;
+        byteSize: number;
+      };
+    },
+
+    async getDesignAsset(eventId: string, typeId: string): Promise<Blob | null> {
+      const secret = getSecret();
+      const headers = new Headers();
+      if (secret) {
+        headers.set('Authorization', `Bearer ${secret}`);
+      }
+      const response = await fetch(
+        `${normalizedBase}/api/events/${encodeURIComponent(eventId)}/types/${encodeURIComponent(typeId)}/design-asset`,
+        { headers, cache: 'no-store' }
+      );
+      if (response.status === 404) {
+        return null;
+      }
+      if (!response.ok) {
+        throw await parseApiError(response, 'ASSET_FETCH_FAILED');
+      }
+      return response.blob();
+    },
+
+    async listAllInvitations(eventId: string, typeId?: string): Promise<Invitation[]> {
+      const all: Invitation[] = [];
+      let cursor: number | undefined;
+      do {
+        const sp = new URLSearchParams({ limit: '500' });
+        if (typeId) sp.set('typeId', typeId);
+        if (cursor !== undefined) sp.set('cursor', String(cursor));
+        const page = await request<ListInvitationsResponse>(
+          `/api/events/${encodeURIComponent(eventId)}/invitations?${sp.toString()}`
+        );
+        all.push(...page.invitations);
+        cursor = page.cursor ? Number.parseInt(page.cursor, 10) : undefined;
+      } while (cursor !== undefined);
+      return all;
     },
   };
 }

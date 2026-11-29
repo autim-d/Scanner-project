@@ -47,6 +47,9 @@ export const ManualCodeSchema = z
 
 export const MAX_DESIGN_JSON_BYTES = 4096;
 
+export const DesignFontFamilySchema = z.enum(['Cairo', 'Tajawal', 'Amiri']);
+export type DesignFontFamily = z.infer<typeof DesignFontFamilySchema>;
+
 export const DesignJsonSchema = z
   .object({
     qr: z
@@ -64,6 +67,9 @@ export const DesignJsonSchema = z
         fontSize: z.number().min(8).max(120),
         color: HexColorSchema,
         align: z.enum(['start', 'center', 'end']).default('center'),
+        fontFamily: DesignFontFamilySchema.default('Cairo').optional(),
+        lineHeight: z.number().min(1).max(2.5).default(1.4).optional(),
+        pill: z.boolean().default(false).optional(),
       })
       .optional(),
     badge: z
@@ -71,6 +77,19 @@ export const DesignJsonSchema = z
         visible: z.boolean().default(true),
         x: z.number().min(0).max(1).optional(),
         y: z.number().min(0).max(1).optional(),
+        size: z.number().min(0.5).max(2).default(1).optional(),
+      })
+      .optional(),
+    accent: z
+      .object({
+        border: z.boolean().default(false),
+        ribbon: z.boolean().default(false),
+        divider: z.boolean().default(false),
+      })
+      .optional(),
+    footer: z
+      .object({
+        visible: z.boolean().default(true),
       })
       .optional(),
     extra: z

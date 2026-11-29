@@ -75,7 +75,9 @@ export function InvitationsTable({
         if (seq !== loadSeqRef.current) {
           return;
         }
-        setItems((prev) => (cursor === undefined ? res.invitations : [...prev, ...res.invitations]));
+        setItems((prev) =>
+          cursor === undefined ? res.invitations : [...prev, ...res.invitations]
+        );
         setNextCursor(res.cursor ? Number.parseInt(res.cursor, 10) : null);
       } catch (err) {
         if (seq !== loadSeqRef.current) {

@@ -112,9 +112,12 @@ describe('EventDetailPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify(makeDetailPayload()), { status: 200 }))
       // DELETE type
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ deleted: true, typeId: '33333333-3333-4333-8333-333333333333' }), {
-          status: 200,
-        })
+        new Response(
+          JSON.stringify({ deleted: true, typeId: '33333333-3333-4333-8333-333333333333' }),
+          {
+            status: 200,
+          }
+        )
       )
       // Reload after delete
       .mockResolvedValueOnce(new Response(JSON.stringify(makeDetailPayload()), { status: 200 }))

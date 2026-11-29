@@ -66,7 +66,10 @@ export function EventEditModal({ event, onClose, onSaved }: EventEditModalProps)
         </h2>
 
         <div>
-          <label htmlFor="edit-event-title-input" className="block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="edit-event-title-input"
+            className="block text-xs font-medium text-slate-700"
+          >
             {t('eventTitleLabel')}
           </label>
           <input

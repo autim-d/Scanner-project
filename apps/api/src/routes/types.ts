@@ -360,7 +360,7 @@ typesRoutes.get('/:typeId/design-asset', async (c) => {
     status: 200,
     headers: {
       'Content-Type': asset.mime,
-      'Cache-Control': 'private, max-age=3600',
+      'Cache-Control': 'private, no-store',
     },
   });
 });
