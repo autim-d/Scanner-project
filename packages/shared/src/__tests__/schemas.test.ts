@@ -4,6 +4,7 @@ import {
   ApiErrorSchema,
   CreateCustomTypeRequestSchema,
   CreateEventRequestSchema,
+  DesignJsonSchema,
   HealthResponseSchema,
   ScannerManifestResponseSchema,
   ScannerSyncRequestSchema,
@@ -24,7 +25,7 @@ describe('schemas', () => {
           kind: 'regular',
           name: 'Regular',
           color: DEFAULT_TYPE_COLORS.regular,
-          count: 500,
+          count: 250,
         },
         {
           kind: 'vip',
@@ -197,5 +198,55 @@ describe('schemas', () => {
         ],
       }).success
     ).toBe(true);
+  });
+
+  it('caps DesignJsonSchema extra keys and total serialized size', () => {
+    expect(
+      DesignJsonSchema.safeParse({
+        qr: { x: 0.1, y: 0.2, size: 0.3 },
+        extra: { fontFamily: 'Cairo', borderRadius: 12 },
+      }).success
+    ).toBe(true);
+
+    const tooManyKeys = Object.fromEntries(
+      Array.from({ length: 17 }, (_, i) => [`key${i}`, 'value'])
+    );
+    expect(DesignJsonSchema.safeParse({ extra: tooManyKeys }).success).toBe(false);
+
+    const oversizedExtra = Object.fromEntries(
+      Array.from({ length: 16 }, (_, i) => [`k${i}`, 'x'.repeat(256)])
+    );
+    expect(DesignJsonSchema.safeParse({ extra: oversizedExtra }).success).toBe(false);
+  });
+
+  it('enforces single-request batch caps and normalizes empty seatingHint', () => {
+    const overBatch = CreateEventRequestSchema.safeParse({
+      ...validBase,
+      types: [
+        { kind: 'regular', name: 'Regular', color: DEFAULT_TYPE_COLORS.regular, count: 300 },
+        { kind: 'vip', name: 'VIP', color: DEFAULT_TYPE_COLORS.vip, count: 101 },
+      ],
+    });
+    expect(overBatch.success).toBe(false);
+
+    const emptyHint = CreateCustomTypeRequestSchema.parse({
+      kind: 'custom',
+      name: 'Press',
+      color: PALETTE_COLORS[0]!,
+      seatingHint: '   ',
+      count: 5,
+    });
+    expect(emptyHint.seatingHint).toBeUndefined();
+
+    const tooManySync = ScannerSyncRequestSchema.safeParse({
+      deviceId: 'gate-1',
+      events: Array.from({ length: 101 }, () => ({
+        id: '33333333-3333-4333-8333-333333333333',
+        token_hash: 'c'.repeat(64),
+        result: 'VALID',
+        scanned_at: '2026-11-29T17:00:00.000Z',
+      })),
+    });
+    expect(tooManySync.success).toBe(false);
   });
 });

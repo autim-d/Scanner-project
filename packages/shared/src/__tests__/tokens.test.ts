@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   constantTimeEqual,
   generateManualCode,
+  generateScannerKey,
   generateToken,
   manualHash,
   sha256Hex,
@@ -61,5 +62,11 @@ describe('tokens', () => {
     expect(constantTimeEqual('abc', 'abcd')).toBe(false);
     expect(constantTimeEqual('abcd', 'abc')).toBe(false);
     expect(constantTimeEqual('', 'a')).toBe(false);
+  });
+
+  it('generateScannerKey returns 43-char base64url (32 random bytes)', () => {
+    const key = generateScannerKey();
+    expect(key).toHaveLength(43);
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 });

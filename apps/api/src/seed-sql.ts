@@ -52,7 +52,11 @@ function sqlEscape(value: string | null): string {
  */
 export async function buildSeedSql(now = new Date().toISOString()): Promise<string> {
   const statements: string[] = [
+    `DELETE FROM admin_audit WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
+    `DELETE FROM scan_events WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
+    `DELETE FROM design_assets WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
     `DELETE FROM invitations WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
+    `DELETE FROM scanners WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
     `DELETE FROM invitation_types WHERE event_id = ${sqlEscape(DEMO_EVENT_ID)};`,
     `DELETE FROM events WHERE id = ${sqlEscape(DEMO_EVENT_ID)};`,
     `INSERT INTO events (id, title, message, seats_per_invitation, status, created_at) VALUES (${sqlEscape(

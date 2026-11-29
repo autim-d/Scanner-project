@@ -15,6 +15,8 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
+            ADMIN_SECRET: 'test-admin-secret',
+            DASHBOARD_ORIGIN: 'http://localhost:5173',
           },
         },
       }),

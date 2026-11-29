@@ -85,16 +85,18 @@ curl http://127.0.0.1:8787/api/health
 
 ## Scripts
 
-| Command                  | Description                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `pnpm dev`               | Run `apps/api` (`wrangler dev`) and `apps/dashboard` (`vite`) in parallel    |
-| `pnpm test`              | Run Vitest suites across `packages/shared`, `apps/api`, and `apps/dashboard` |
-| `pnpm lint`              | Run ESLint across the monorepo                                               |
-| `pnpm typecheck`         | Run TypeScript (`tsc --noEmit`) across all workspaces                        |
-| `pnpm format:check`      | Check Prettier formatting                                                    |
-| `pnpm db:migrate:local`  | Apply D1 migrations to local Wrangler/Miniflare D1                           |
-| `pnpm db:migrate:remote` | Apply D1 migrations to remote Cloudflare D1                                  |
-| `pnpm db:seed:local`     | Seed local D1 with demo event (`Regular` x15, `VIP` x5, `Press` x3)          |
+| Command                                      | Description                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Run `apps/api` (`wrangler dev`) and `apps/dashboard` (`vite`) in parallel    |
+| `pnpm build`                                 | Build `apps/dashboard` for production                                        |
+| `pnpm test`                                  | Run Vitest suites across `packages/shared`, `apps/api`, and `apps/dashboard` |
+| `pnpm lint`                                  | Run ESLint across the monorepo                                               |
+| `pnpm typecheck`                             | Run TypeScript (`tsc --noEmit`) across all workspaces                        |
+| `pnpm format:check`                          | Check Prettier formatting                                                    |
+| `pnpm --filter @invite/dashboard check:i18n` | Verify no hardcoded user-facing strings in TSX                               |
+| `pnpm db:migrate:local`                      | Apply D1 migrations to local Wrangler/Miniflare D1                           |
+| `pnpm db:migrate:remote`                     | Apply D1 migrations to remote Cloudflare D1                                  |
+| `pnpm db:seed:local`                         | Seed local D1 with demo event (`Regular` x15, `VIP` x5, `Press` x3)          |
 
 ## Invitation Type Color Rules
 
@@ -106,4 +108,18 @@ curl http://127.0.0.1:8787/api/health
 
 - **Workers Free:** ~10 ms CPU per request, 100,000 requests/day, 128 MB RAM.
 - **D1 Free:** 5,000,000 row reads/day, 100,000 row writes/day, 500 MB per database, max 50 queries per Worker invocation.
+- **Batching caps:** Single-request invitation generation is capped at `400` (`MAX_INVITATIONS_PER_REQUEST`); for larger events (e.g., 800 guests), create up to 400 in `POST /api/events` and append remaining batches via `POST /api/events/:id/invitations`. `POST /api/scanner/sync` accepts up to `100` events per request (`MAX_SYNC_EVENTS_PER_REQUEST`) using bulk pre-fetch and batched writes.
+- **Manifest pagination:** `GET /api/scanner/manifest` returns `types` on the first page (`cursor=0` / omitted) and `[]` on subsequent pages.
+- **Local CORS:** `apps/api/wrangler.toml` sets `DASHBOARD_ORIGIN = "http://localhost:5173"` for local `pnpm dev`; override it in Cloudflare Pages/Workers environment variables for production.
 - No R2, Durable Objects, Queues, or paid bindings are used.
+
+## Manual Test Script (Stage 3 — Organizer Dashboard)
+
+1. Start local services: `pnpm db:migrate:local`, set `ADMIN_SECRET` in `apps/api/.dev.vars`, and run `pnpm dev`.
+2. Open `http://localhost:5173` (Arabic RTL by default; toggle **English** / **العربية** in the header) and sign in with `ADMIN_SECRET`.
+3. Click **Create Event** -> Step 1: enter title, message (verify RTL/LTR auto-direction preview), seats per invitation -> **Next**.
+4. Step 2: select **Regular** (`650`), **VIP** (`100`), and **Other** -> name `"Press"` (`50`). Verify total `800` and click **Create Event** (automatically chunks into `400` + appends).
+5. On `/events/:id/design`, click **Go to Event Detail**.
+6. Open the **Invitations** tab: filter by type (`VIP`, `Press`, `Regular`), clear filter, search `#0457`, click the label cell on `#0457` to edit and save a label, and test **Mark as Used** -> confirm in the dialog.
+7. Return to **Overview**, click **Edit Type** on `"Press"` and rename it (e.g. `"Media"`).
+8. Open the **Scanners** tab: create a scanner (`"Gate 1"`), verify the one-time key + pairing QR modal, close it, then click **Revoke** and confirm.

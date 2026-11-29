@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "pnpm --parallel --filter @invite/api --filter @invite/dashboard dev",
+    "build": "pnpm --filter @invite/dashboard build",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "format": "prettier --write .",

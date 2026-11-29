@@ -4,7 +4,7 @@ import { getDirection, TRANSLATIONS, type Locale, type TranslationKey } from './
 interface I18nContextValue {
   locale: Locale;
   dir: 'rtl' | 'ltr';
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   toggleLocale: () => void;
 }
 
@@ -22,7 +22,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value: I18nContextValue = {
     locale,
     dir,
-    t: (key) => TRANSLATIONS[locale][key],
+    t: (key, vars) => {
+      let text = TRANSLATIONS[locale][key];
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          text = text.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return text;
+    },
     toggleLocale: () => setLocale((prev) => (prev === 'ar' ? 'en' : 'ar')),
   };
 

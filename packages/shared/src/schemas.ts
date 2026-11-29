@@ -10,6 +10,8 @@ import {
 } from './colors.js';
 
 export const MAX_TYPES_PER_EVENT = 8;
+export const MAX_INVITATIONS_PER_REQUEST = 400;
+export const MAX_SYNC_EVENTS_PER_REQUEST = 100;
 export const MAX_DESIGN_ASSET_BYTES = 1_572_864; // 1.5 MiB
 
 export const EventStatusSchema = z.enum(['draft', 'active', 'archived']);
@@ -43,33 +45,47 @@ export const ManualCodeSchema = z
   .string()
   .regex(/^[0-9]{4,}-[0-9A-HJKMNP-TV-Z]{4}$/, 'Manual code must match NNNN-XXXX Crockford format');
 
-export const DesignJsonSchema = z.object({
-  qr: z
-    .object({
-      x: z.number().min(0).max(1),
-      y: z.number().min(0).max(1),
-      size: z.number().gt(0).max(1),
-    })
-    .optional(),
-  messageBox: z
-    .object({
-      x: z.number().min(0).max(1),
-      y: z.number().min(0).max(1),
-      width: z.number().gt(0).max(1),
-      fontSize: z.number().min(8).max(120),
-      color: HexColorSchema,
-      align: z.enum(['start', 'center', 'end']).default('center'),
-    })
-    .optional(),
-  badge: z
-    .object({
-      visible: z.boolean().default(true),
-      x: z.number().min(0).max(1).optional(),
-      y: z.number().min(0).max(1).optional(),
-    })
-    .optional(),
-  extra: z.record(z.string(), z.unknown()).optional(),
-});
+export const MAX_DESIGN_JSON_BYTES = 4096;
+
+export const DesignJsonSchema = z
+  .object({
+    qr: z
+      .object({
+        x: z.number().min(0).max(1),
+        y: z.number().min(0).max(1),
+        size: z.number().gt(0).max(1),
+      })
+      .optional(),
+    messageBox: z
+      .object({
+        x: z.number().min(0).max(1),
+        y: z.number().min(0).max(1),
+        width: z.number().gt(0).max(1),
+        fontSize: z.number().min(8).max(120),
+        color: HexColorSchema,
+        align: z.enum(['start', 'center', 'end']).default('center'),
+      })
+      .optional(),
+    badge: z
+      .object({
+        visible: z.boolean().default(true),
+        x: z.number().min(0).max(1).optional(),
+        y: z.number().min(0).max(1).optional(),
+      })
+      .optional(),
+    extra: z
+      .record(
+        z.string().max(64),
+        z.union([z.string().max(256), z.number().finite(), z.boolean(), z.null()])
+      )
+      .refine((val) => Object.keys(val).length <= 16, {
+        message: 'Design extra metadata may have at most 16 keys',
+      })
+      .optional(),
+  })
+  .refine((val) => JSON.stringify(val).length <= MAX_DESIGN_JSON_BYTES, {
+    message: `Design JSON must be at most ${MAX_DESIGN_JSON_BYTES} bytes`,
+  });
 
 // --- Entities matching D1 schema ---
 
@@ -151,8 +167,13 @@ export const CreateInvitationTypeItemSchema = z.object({
   kind: InvitationTypeKindSchema,
   name: TypeNameSchema,
   color: HexColorSchema,
-  seatingHint: z.string().trim().max(120).optional(),
-  count: z.number().int().min(0).max(10_000),
+  seatingHint: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => (v === '' ? undefined : v))
+    .optional(),
+  count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
 });
 
 export const InvitationTypesArraySchema = z
@@ -237,12 +258,19 @@ export const HealthResponseSchema = z.object({
   timestamp: z.string().min(1),
 });
 
-export const CreateEventRequestSchema = z.object({
-  title: z.string().trim().min(1).max(120),
-  message: z.string().max(1000).default(''),
-  seatsPerInvitation: z.number().int().min(1).max(20).default(1),
-  types: InvitationTypesArraySchema,
-});
+export const CreateEventRequestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    message: z.string().max(1000).default(''),
+    seatsPerInvitation: z.number().int().min(1).max(20).default(1),
+    types: InvitationTypesArraySchema,
+  })
+  .refine(
+    (data) => data.types.reduce((sum, t) => sum + t.count, 0) <= MAX_INVITATIONS_PER_REQUEST,
+    {
+      message: `At most ${MAX_INVITATIONS_PER_REQUEST} invitations can be created in a single request; use POST /api/events/:id/invitations to append more`,
+    }
+  );
 
 export const UpdateEventRequestSchema = z
   .object({
@@ -260,6 +288,14 @@ export const EventTypeStatsSchema = InvitationTypeSchema.extend({
   usedCount: z.number().int().min(0),
 });
 
+export const EventScannerStatsSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  createdAt: z.string().min(1),
+  revokedAt: z.string().min(1).nullable(),
+  scanCount: z.number().int().min(0),
+});
+
 export const EventDetailResponseSchema = z.object({
   event: EventSchema,
   stats: z.object({
@@ -268,21 +304,33 @@ export const EventDetailResponseSchema = z.object({
     unused: z.number().int().min(0),
   }),
   types: z.array(EventTypeStatsSchema),
+  scanners: z.array(EventScannerStatsSchema),
 });
 
 export const CreateCustomTypeRequestSchema = z.object({
   kind: z.literal('custom'),
   name: TypeNameSchema,
   color: HexColorSchema,
-  seatingHint: z.string().trim().max(120).optional(),
-  count: z.number().int().min(0).max(10_000),
+  seatingHint: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => (v === '' ? undefined : v))
+    .optional(),
+  count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
 });
 
 export const UpdateTypeRequestSchema = z
   .object({
     name: TypeNameSchema.optional(),
     color: HexColorSchema.optional(),
-    seatingHint: z.string().trim().max(120).nullable().optional(),
+    seatingHint: z
+      .string()
+      .trim()
+      .max(120)
+      .nullable()
+      .transform((v) => (v === '' ? null : v))
+      .optional(),
     message: z.string().max(1000).nullable().optional(),
     designJson: DesignJsonSchema.optional(),
   })
@@ -292,7 +340,7 @@ export const UpdateTypeRequestSchema = z
 
 export const AppendInvitationsRequestSchema = z.object({
   typeId: z.uuid(),
-  count: z.number().int().min(1).max(10_000),
+  count: z.number().int().min(1).max(MAX_INVITATIONS_PER_REQUEST),
 });
 
 export const ListInvitationsQuerySchema = z.object({
@@ -321,6 +369,10 @@ export const CreateScannerResponseSchema = z.object({
 
 export const ExportCsvQuerySchema = z.object({
   includeTokens: z.enum(['true', 'false']).optional().default('false'),
+});
+
+export const PurgeEventRequestSchema = z.object({
+  confirm: z.literal(true),
 });
 
 export const PurgeEventResponseSchema = z.object({
@@ -371,7 +423,8 @@ export const ScannerSyncEventInputSchema = z.object({
 
 export const ScannerSyncRequestSchema = z.object({
   deviceId: z.string().trim().min(1).max(120),
-  events: z.array(ScannerSyncEventInputSchema).max(500),
+  cursor: z.string().nullable().optional(),
+  events: z.array(ScannerSyncEventInputSchema).max(MAX_SYNC_EVENTS_PER_REQUEST),
 });
 
 export const ScannerSyncDuplicateSchema = z.object({
@@ -382,7 +435,7 @@ export const ScannerSyncDuplicateSchema = z.object({
 });
 
 export const ScannerSyncResponseSchema = z.object({
-  accepted: z.number().int().min(0),
+  accepted: z.array(z.uuid()),
   duplicates: z.array(ScannerSyncDuplicateSchema),
   delta: z.array(ScannerManifestInvitationSchema),
   types: z.array(ScannerTypeSummarySchema),
@@ -416,6 +469,7 @@ export type AppendInvitationsRequest = z.infer<typeof AppendInvitationsRequestSc
 export type UpdateInvitationRequest = z.infer<typeof UpdateInvitationRequestSchema>;
 export type CreateScannerRequest = z.infer<typeof CreateScannerRequestSchema>;
 export type CreateScannerResponse = z.infer<typeof CreateScannerResponseSchema>;
+export type PurgeEventRequest = z.infer<typeof PurgeEventRequestSchema>;
 export type ScannerManifestResponse = z.infer<typeof ScannerManifestResponseSchema>;
 export type ScannerSyncRequest = z.infer<typeof ScannerSyncRequestSchema>;
 export type ScannerSyncResponse = z.infer<typeof ScannerSyncResponseSchema>;

@@ -79,5 +79,71 @@ describe('invite-api health and D1 schema', () => {
         .bind(DEMO_EVENT_ID)
         .run()
     ).rejects.toThrow();
+
+    // Enforce case-insensitive unique type color per event
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO invitation_types (id, event_id, kind, name, color, sort_order, created_at)
+         VALUES ('00000000-0000-4000-8000-000000000196', ?, 'custom', 'Media', '#1d4ed8', 3, '2026-11-29T16:50:00.000Z')`
+      )
+        .bind(DEMO_EVENT_ID)
+        .run()
+    ).rejects.toThrow();
+
+    // Enforce trimmed type name
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO invitation_types (id, event_id, kind, name, color, sort_order, created_at)
+         VALUES ('00000000-0000-4000-8000-000000000195', ?, 'custom', ' Untrimmed ', '#DC2626', 3, '2026-11-29T16:50:00.000Z')`
+      )
+        .bind(DEMO_EVENT_ID)
+        .run()
+    ).rejects.toThrow();
+
+    // Enforce cross-event type_id ownership via composite FK and event delete cascade with scan_events
+    const otherEventId = '00000000-0000-4000-8000-000000000002';
+    const otherTypeId = '00000000-0000-4000-8000-000000000201';
+    const scannerId = '00000000-0000-4000-8000-000000000301';
+
+    await env.DB.prepare(
+      `INSERT INTO events (id, title, message, seats_per_invitation, status, created_at)
+       VALUES (?, 'Other Event', '', 1, 'draft', '2026-11-29T16:50:00.000Z')`
+    )
+      .bind(otherEventId)
+      .run();
+
+    await env.DB.prepare(
+      `INSERT INTO invitation_types (id, event_id, kind, name, color, sort_order, created_at)
+       VALUES (?, ?, 'regular', 'Regular', '#1D4ED8', 0, '2026-11-29T16:50:00.000Z')`
+    )
+      .bind(otherTypeId, otherEventId)
+      .run();
+
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO invitations (event_id, type_id, number, token, token_hash, manual_code, manual_hash, created_at)
+         VALUES (?, ?, 99, 'abcdefghijklmnopqrstuv', ?, '0099-ABCD', ?, '2026-11-29T16:50:00.000Z')`
+      )
+        .bind(DEMO_EVENT_ID, otherTypeId, 'a'.repeat(64), 'b'.repeat(64))
+        .run()
+    ).rejects.toThrow();
+
+    await env.DB.prepare(
+      `INSERT INTO scanners (id, event_id, name, key_hash, created_at)
+       VALUES (?, ?, 'Gate 1', ?, '2026-11-29T16:50:00.000Z')`
+    )
+      .bind(scannerId, otherEventId, 'c'.repeat(64))
+      .run();
+
+    await env.DB.prepare(
+      `INSERT INTO scan_events (id, event_id, scanner_id, token_hash, result, scanned_at, received_at)
+       VALUES ('00000000-0000-4000-8000-000000000401', ?, ?, ?, 'INVALID', '2026-11-29T16:51:00.000Z', '2026-11-29T16:51:05.000Z')`
+    )
+      .bind(otherEventId, scannerId, 'd'.repeat(64))
+      .run();
+
+    await expect(
+      env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(otherEventId).run()
+    ).resolves.toBeDefined();
   });
 });

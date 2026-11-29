@@ -1,12 +1,32 @@
+import type { HealthResponse } from '@invite/shared';
 import { Hono } from 'hono';
-import type { ApiError, HealthResponse } from '@invite/shared';
+import { cors } from 'hono/cors';
+import { requireAdmin, requireScanner } from './lib/auth.js';
+import { ApiHttpError, errorResponse } from './lib/errors.js';
+import { eventsRoutes } from './routes/events.js';
+import { invitationsRoutes } from './routes/invitations.js';
+import { scannerRoutes } from './routes/scanner.js';
+import { scannersRoutes } from './routes/scanners.js';
+import { typesRoutes } from './routes/types.js';
+import type { AppBindings } from './types.js';
 
-export interface Env {
-  DB: D1Database;
-  ADMIN_SECRET?: string;
-}
+const app = new Hono<AppBindings>();
 
-const app = new Hono<{ Bindings: Env }>();
+app.use(
+  '/api/*',
+  cors({
+    origin: (origin, c) => {
+      const allowed = c.env.DASHBOARD_ORIGIN?.trim();
+      if (!allowed) {
+        return '';
+      }
+      return origin === allowed ? origin : '';
+    },
+    allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 600,
+  })
+);
 
 app.get('/api/health', (c) => {
   const payload: HealthResponse = {
@@ -17,25 +37,24 @@ app.get('/api/health', (c) => {
   return c.json(payload, 200);
 });
 
-app.notFound((c) => {
-  const payload: ApiError = {
-    error: {
-      code: 'NOT_FOUND',
-      message: 'Route not found',
-    },
-  };
-  return c.json(payload, 404);
-});
+app.use('/api/events', requireAdmin);
+app.use('/api/events/*', requireAdmin);
+app.route('/api/events', eventsRoutes);
+app.route('/api/events/:id/types', typesRoutes);
+app.route('/api/events/:id/invitations', invitationsRoutes);
+app.route('/api/events/:id/scanners', scannersRoutes);
+
+app.use('/api/scanner/*', requireScanner);
+app.route('/api/scanner', scannerRoutes);
+
+app.notFound((c) => errorResponse(c, 404, 'NOT_FOUND', 'Route not found'));
 
 app.onError((err, c) => {
-  console.error('Unhandled worker error:', err);
-  const payload: ApiError = {
-    error: {
-      code: 'INTERNAL_ERROR',
-      message: 'Internal server error',
-    },
-  };
-  return c.json(payload, 500);
+  if (err instanceof ApiHttpError) {
+    return errorResponse(c, err.status, err.code, err.message);
+  }
+  console.error('Unhandled worker error:', err instanceof Error ? err.message : 'unknown');
+  return errorResponse(c, 500, 'INTERNAL_ERROR', 'Internal server error');
 });
 
 export default app;

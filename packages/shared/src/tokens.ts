@@ -1,6 +1,7 @@
 const CROCKFORD_BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MANUAL_CODE_SUFFIX_LENGTH = 4;
 const TOKEN_BYTE_LENGTH = 16;
+const SCANNER_KEY_BYTE_LENGTH = 32;
 
 const textEncoder = new TextEncoder();
 
@@ -21,6 +22,15 @@ function toBase64Url(bytes: Uint8Array): string {
  */
 export function generateToken(): string {
   const bytes = new Uint8Array(TOKEN_BYTE_LENGTH);
+  crypto.getRandomValues(bytes);
+  return toBase64Url(bytes);
+}
+
+/**
+ * Generate a 256-bit random scanner API key encoded as 43-char base64url.
+ */
+export function generateScannerKey(): string {
+  const bytes = new Uint8Array(SCANNER_KEY_BYTE_LENGTH);
   crypto.getRandomValues(bytes);
   return toBase64Url(bytes);
 }

@@ -7,6 +7,8 @@ declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database;
+      ADMIN_SECRET?: string;
+      DASHBOARD_ORIGIN?: string;
       TEST_MIGRATIONS: D1Migration[];
     }
   }
