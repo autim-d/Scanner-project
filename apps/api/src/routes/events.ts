@@ -147,7 +147,8 @@ export async function getEventDetailOrThrow(db: D1Database, eventId: string) {
 }
 
 function csvCell(value: string | number | null | undefined): string {
-  const str = value === null || value === undefined ? '' : String(value);
+  const raw = value === null || value === undefined ? '' : String(value);
+  const str = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -392,6 +393,11 @@ eventsRoutes.post('/:id/purge', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM scan_events WHERE event_id = ?`).bind(eventId),
     c.env.DB.prepare(`DELETE FROM invitations WHERE event_id = ?`).bind(eventId),
+    c.env.DB.prepare(`DELETE FROM design_assets WHERE event_id = ?`).bind(eventId),
+    c.env.DB.prepare(`UPDATE events SET status = 'archived' WHERE id = ?`).bind(eventId),
+    c.env.DB.prepare(
+      `UPDATE scanners SET revoked_at = ? WHERE event_id = ? AND revoked_at IS NULL`
+    ).bind(now, eventId),
     c.env.DB.prepare(
       `INSERT INTO admin_audit (id, event_id, action, detail, at)
        VALUES (?, ?, 'EVENT_PURGED', ?, ?)`

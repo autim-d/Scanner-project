@@ -142,6 +142,7 @@ describe('renderInvitation & Stage 4 acceptance', () => {
 
     expect(decodeQrFromCanvas(canvas)).toBe(token);
     expect(slugifyTypeName('إعلام وصحافة')).toBe('ialam_wshafa');
+    expect(slugifyTypeName('../../etc/passwd')).toBe('etc_passwd');
   });
 
   it('exports 800 invitations across 3 types into <=150-image ZIP parts without crashing', async () => {

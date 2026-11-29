@@ -2,6 +2,7 @@ import { constantTimeEqual, sha256Hex } from '@invite/shared';
 import type { MiddlewareHandler } from 'hono';
 import type { AppBindings } from '../types.js';
 import { ApiHttpError } from './errors.js';
+import { enforceRateLimit, getClientIp } from './rateLimit.js';
 
 function extractBearerToken(headerValue: string | undefined): string | null {
   if (!headerValue) {
@@ -19,6 +20,7 @@ export const requireAdmin: MiddlewareHandler<AppBindings> = async (c, next) => {
 
   const token = extractBearerToken(c.req.header('Authorization'));
   if (!token || !constantTimeEqual(token, secret)) {
+    await enforceRateLimit(c.env.RL_AUTH_FAIL, `admin:${getClientIp(c)}`);
     throw new ApiHttpError(401, 'UNAUTHORIZED', 'Invalid or missing admin credentials');
   }
 
@@ -28,6 +30,7 @@ export const requireAdmin: MiddlewareHandler<AppBindings> = async (c, next) => {
 export const requireScanner: MiddlewareHandler<AppBindings> = async (c, next) => {
   const key = extractBearerToken(c.req.header('Authorization'));
   if (!key) {
+    await enforceRateLimit(c.env.RL_AUTH_FAIL, `scanner:${getClientIp(c)}`);
     throw new ApiHttpError(401, 'UNAUTHORIZED', 'Missing scanner authorization key');
   }
 
@@ -46,6 +49,7 @@ export const requireScanner: MiddlewareHandler<AppBindings> = async (c, next) =>
     }>();
 
   if (!scanner || scanner.revoked_at !== null) {
+    await enforceRateLimit(c.env.RL_AUTH_FAIL, `scanner:${getClientIp(c)}`);
     throw new ApiHttpError(401, 'UNAUTHORIZED', 'Invalid or revoked scanner key');
   }
 

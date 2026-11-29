@@ -182,4 +182,38 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('heading', { name: 'Graduation Updated' })).toBeTruthy();
     });
   });
+
+  it('requires typing PURGE before purging event data', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(makeDetailPayload()), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ purgedInvitations: 10, purgedScanEvents: 4 }), {
+          status: 200,
+        })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify(makeDetailPayload()), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDetail();
+    expect(await screen.findByText('EmptyCustom')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: ar.purgeButton }));
+    const confirmBtn = screen.getByRole('button', {
+      name: ar.purgeConfirmAction,
+    }) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+
+    const input = screen.getByPlaceholderText(ar.purgeConfirmPlaceholder);
+    fireEvent.change(input, { target: { value: 'wrong' } });
+    expect(confirmBtn.disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: 'PURGE' } });
+    expect(confirmBtn.disabled).toBe(false);
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+  });
 });

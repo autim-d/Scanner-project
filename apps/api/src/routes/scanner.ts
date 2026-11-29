@@ -7,6 +7,7 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ApiHttpError, parseJsonBody, parseQuery } from '../lib/errors.js';
+import { enforceRateLimit, getClientIp } from '../lib/rateLimit.js';
 import type { AppBindings } from '../types.js';
 
 export const scannerRoutes = new Hono<AppBindings>();
@@ -157,6 +158,7 @@ const INVITATION_UPDATE_BATCH_SIZE = 25;
 
 scannerRoutes.post('/sync', async (c) => {
   const scanner = c.get('scanner');
+  await enforceRateLimit(c.env.RL_SYNC, `sync:${scanner.id}:${getClientIp(c)}`);
   const body = await parseJsonBody(c, ScannerSyncRequestSchema);
   const sinceCursor = body.cursor ?? c.req.query('cursor') ?? null;
   const receivedAt = new Date().toISOString();

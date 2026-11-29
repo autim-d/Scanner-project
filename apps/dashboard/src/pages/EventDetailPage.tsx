@@ -34,6 +34,10 @@ export function EventDetailPage({ eventId, onNavigate }: EventDetailPageProps) {
   const [deletingType, setDeletingType] = useState<InvitationType | null>(null);
   const [deletingTypeBusy, setDeletingTypeBusy] = useState(false);
   const [addingInvToType, setAddingInvToType] = useState<InvitationType | null>(null);
+  const [showPurgeModal, setShowPurgeModal] = useState(false);
+  const [purgeConfirmText, setPurgeConfirmText] = useState('');
+  const [purging, setPurging] = useState(false);
+  const [purgeMessage, setPurgeMessage] = useState<string | null>(null);
 
   const loadDetail = useCallback(
     async (silent = false) => {
@@ -116,6 +120,30 @@ export function EventDetailPage({ eventId, onNavigate }: EventDetailPageProps) {
       setError(err instanceof Error ? err.message : t('errorGeneric'));
     } finally {
       setDeletingTypeBusy(false);
+    }
+  }
+
+  async function confirmPurge() {
+    if (purgeConfirmText.trim() !== 'PURGE') {
+      return;
+    }
+    setPurging(true);
+    setError(null);
+    try {
+      const res = await api.purgeEvent(eventId);
+      setShowPurgeModal(false);
+      setPurgeConfirmText('');
+      setPurgeMessage(
+        t('purgeSuccess', {
+          invitations: res.purgedInvitations,
+          scans: res.purgedScanEvents,
+        })
+      );
+      handleDataChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('errorGeneric'));
+    } finally {
+      setPurging(false);
     }
   }
 
@@ -359,6 +387,25 @@ export function EventDetailPage({ eventId, onNavigate }: EventDetailPageProps) {
               })}
             </div>
           </section>
+
+          {/* Danger Zone: Purge */}
+          <section className="space-y-3 rounded-2xl border border-red-200 bg-red-50/60 p-5">
+            <h2 className="text-base font-bold text-red-900">{t('purgeSectionTitle')}</h2>
+            <p className="text-sm text-red-800">{t('purgeSectionDescription')}</p>
+            {purgeMessage && (
+              <p className="text-sm font-semibold text-emerald-800">{purgeMessage}</p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setPurgeConfirmText('');
+                setShowPurgeModal(true);
+              }}
+              className="rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800"
+            >
+              {t('purgeButton')}
+            </button>
+          </section>
         </div>
       )}
 
@@ -420,6 +467,45 @@ export function EventDetailPage({ eventId, onNavigate }: EventDetailPageProps) {
         onConfirm={() => void confirmDeleteType()}
         onCancel={() => setDeletingType(null)}
       />
+
+      {showPurgeModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-red-900">{t('purgeModalTitle')}</h3>
+            <p className="text-sm text-slate-700">{t('purgeModalMessage')}</p>
+            <input
+              type="text"
+              value={purgeConfirmText}
+              onChange={(e) => setPurgeConfirmText(e.target.value)}
+              placeholder={t('purgeConfirmPlaceholder')}
+              dir="ltr"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={purging}
+                onClick={() => setShowPurgeModal(false)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={purging || purgeConfirmText.trim() !== 'PURGE'}
+                onClick={() => void confirmPurge()}
+                className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {purging ? t('saving') : t('purgeConfirmAction')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

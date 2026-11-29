@@ -213,5 +213,13 @@
   "designExportDone": "اكتمل التصدير ({parts} ملف ZIP).",
   "designExportCancelled": "تم إلغاء التصدير.",
   "designExportIncompleteError": "لا يمكن التصدير: التصميم غير مكتمل (ينقصه الخلفية أو QR) للأنواع: {types}.",
-  "designIncompleteBadge": "غير مكتمل"
+  "designIncompleteBadge": "غير مكتمل",
+  "purgeSectionTitle": "منطقة الخطر — مسح بيانات الفعالية",
+  "purgeSectionDescription": "يحذف نهائياً جميع رموز الدعوات وسجلات المسح وخلفيات التصميم لهذه الفعالية بعد انتهائها.",
+  "purgeButton": "مسح بيانات الفعالية",
+  "purgeModalTitle": "تأكيد المسح النهائي",
+  "purgeModalMessage": "سيتم حذف جميع الدعوات والرموز وسجلات المسح وخلفيات التصميم نهائياً. اكتب PURGE للتأكيد.",
+  "purgeConfirmPlaceholder": "PURGE",
+  "purgeConfirmAction": "مسح نهائي",
+  "purgeSuccess": "تم مسح {invitations} دعوة و {scans} عملية مسح."
 }

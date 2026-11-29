@@ -213,5 +213,13 @@
   "designExportDone": "Export complete ({parts} ZIP part(s)).",
   "designExportCancelled": "Export cancelled.",
   "designExportIncompleteError": "Cannot export: missing background or QR box for: {types}.",
-  "designIncompleteBadge": "Incomplete"
+  "designIncompleteBadge": "Incomplete",
+  "purgeSectionTitle": "Danger Zone — Purge Event Data",
+  "purgeSectionDescription": "Permanently deletes all invitation tokens, scan events, and type design backgrounds for this event after it ends.",
+  "purgeButton": "Purge Event Data",
+  "purgeModalTitle": "Confirm Permanent Purge",
+  "purgeModalMessage": "This permanently deletes all invitations, tokens, scan logs, and design backgrounds for this event. Type PURGE to confirm.",
+  "purgeConfirmPlaceholder": "PURGE",
+  "purgeConfirmAction": "Purge Permanently",
+  "purgeSuccess": "Purged {invitations} invitation(s) and {scans} scan event(s)."
 }

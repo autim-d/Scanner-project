@@ -58,6 +58,7 @@ export const DesignJsonSchema = z
         y: z.number().min(0).max(1),
         size: z.number().gt(0).max(1),
       })
+      .strict()
       .optional(),
     messageBox: z
       .object({
@@ -71,6 +72,7 @@ export const DesignJsonSchema = z
         lineHeight: z.number().min(1).max(2.5).default(1.4).optional(),
         pill: z.boolean().default(false).optional(),
       })
+      .strict()
       .optional(),
     badge: z
       .object({
@@ -79,6 +81,7 @@ export const DesignJsonSchema = z
         y: z.number().min(0).max(1).optional(),
         size: z.number().min(0.5).max(2).default(1).optional(),
       })
+      .strict()
       .optional(),
     accent: z
       .object({
@@ -86,11 +89,13 @@ export const DesignJsonSchema = z
         ribbon: z.boolean().default(false),
         divider: z.boolean().default(false),
       })
+      .strict()
       .optional(),
     footer: z
       .object({
         visible: z.boolean().default(true),
       })
+      .strict()
       .optional(),
     extra: z
       .record(
@@ -102,6 +107,7 @@ export const DesignJsonSchema = z
       })
       .optional(),
   })
+  .strict()
   .refine((val) => JSON.stringify(val).length <= MAX_DESIGN_JSON_BYTES, {
     message: `Design JSON must be at most ${MAX_DESIGN_JSON_BYTES} bytes`,
   });
@@ -182,18 +188,20 @@ export const AdminAuditSchema = z.object({
 
 // --- Invitation type validation rules ---
 
-export const CreateInvitationTypeItemSchema = z.object({
-  kind: InvitationTypeKindSchema,
-  name: TypeNameSchema,
-  color: HexColorSchema,
-  seatingHint: z
-    .string()
-    .trim()
-    .max(120)
-    .transform((v) => (v === '' ? undefined : v))
-    .optional(),
-  count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
-});
+export const CreateInvitationTypeItemSchema = z
+  .object({
+    kind: InvitationTypeKindSchema,
+    name: TypeNameSchema,
+    color: HexColorSchema,
+    seatingHint: z
+      .string()
+      .trim()
+      .max(120)
+      .transform((v) => (v === '' ? undefined : v))
+      .optional(),
+    count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
+  })
+  .strict();
 
 export const InvitationTypesArraySchema = z
   .array(CreateInvitationTypeItemSchema)
@@ -284,6 +292,7 @@ export const CreateEventRequestSchema = z
     seatsPerInvitation: z.number().int().min(1).max(20).default(1),
     types: InvitationTypesArraySchema,
   })
+  .strict()
   .refine(
     (data) => data.types.reduce((sum, t) => sum + t.count, 0) <= MAX_INVITATIONS_PER_REQUEST,
     {
@@ -298,6 +307,7 @@ export const UpdateEventRequestSchema = z
     seatsPerInvitation: z.number().int().min(1).max(20).optional(),
     status: EventStatusSchema.optional(),
   })
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
   });
@@ -326,18 +336,20 @@ export const EventDetailResponseSchema = z.object({
   scanners: z.array(EventScannerStatsSchema),
 });
 
-export const CreateCustomTypeRequestSchema = z.object({
-  kind: z.literal('custom'),
-  name: TypeNameSchema,
-  color: HexColorSchema,
-  seatingHint: z
-    .string()
-    .trim()
-    .max(120)
-    .transform((v) => (v === '' ? undefined : v))
-    .optional(),
-  count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
-});
+export const CreateCustomTypeRequestSchema = z
+  .object({
+    kind: z.literal('custom'),
+    name: TypeNameSchema,
+    color: HexColorSchema,
+    seatingHint: z
+      .string()
+      .trim()
+      .max(120)
+      .transform((v) => (v === '' ? undefined : v))
+      .optional(),
+    count: z.number().int().min(0).max(MAX_INVITATIONS_PER_REQUEST),
+  })
+  .strict();
 
 export const UpdateTypeRequestSchema = z
   .object({
@@ -353,14 +365,17 @@ export const UpdateTypeRequestSchema = z
     message: z.string().max(1000).nullable().optional(),
     designJson: DesignJsonSchema.optional(),
   })
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for type update',
   });
 
-export const AppendInvitationsRequestSchema = z.object({
-  typeId: z.uuid(),
-  count: z.number().int().min(1).max(MAX_INVITATIONS_PER_REQUEST),
-});
+export const AppendInvitationsRequestSchema = z
+  .object({
+    typeId: z.uuid(),
+    count: z.number().int().min(1).max(MAX_INVITATIONS_PER_REQUEST),
+  })
+  .strict();
 
 export const ListInvitationsQuerySchema = z.object({
   typeId: z.uuid().optional(),
@@ -373,13 +388,16 @@ export const UpdateInvitationRequestSchema = z
     label: z.string().trim().max(120).nullable().optional(),
     status: InvitationStatusSchema.optional(),
   })
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for invitation update',
   });
 
-export const CreateScannerRequestSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-});
+export const CreateScannerRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+  })
+  .strict();
 
 export const CreateScannerResponseSchema = z.object({
   scanner: ScannerSchema.omit({ keyHash: true }),
@@ -390,9 +408,11 @@ export const ExportCsvQuerySchema = z.object({
   includeTokens: z.enum(['true', 'false']).optional().default('false'),
 });
 
-export const PurgeEventRequestSchema = z.object({
-  confirm: z.literal(true),
-});
+export const PurgeEventRequestSchema = z
+  .object({
+    confirm: z.literal(true),
+  })
+  .strict();
 
 export const PurgeEventResponseSchema = z.object({
   purgedInvitations: z.number().int().min(0),
@@ -433,18 +453,22 @@ export const ScannerManifestResponseSchema = z.object({
   cursor: z.string().nullable(),
 });
 
-export const ScannerSyncEventInputSchema = z.object({
-  id: z.uuid(),
-  token_hash: Sha256HexSchema,
-  result: ScanResultSchema,
-  scanned_at: z.string().min(1),
-});
+export const ScannerSyncEventInputSchema = z
+  .object({
+    id: z.uuid(),
+    token_hash: Sha256HexSchema,
+    result: ScanResultSchema,
+    scanned_at: z.string().min(1),
+  })
+  .strict();
 
-export const ScannerSyncRequestSchema = z.object({
-  deviceId: z.string().trim().min(1).max(120),
-  cursor: z.string().nullable().optional(),
-  events: z.array(ScannerSyncEventInputSchema).max(MAX_SYNC_EVENTS_PER_REQUEST),
-});
+export const ScannerSyncRequestSchema = z
+  .object({
+    deviceId: z.string().trim().min(1).max(120),
+    cursor: z.string().nullable().optional(),
+    events: z.array(ScannerSyncEventInputSchema).max(MAX_SYNC_EVENTS_PER_REQUEST),
+  })
+  .strict();
 
 export const ScannerSyncDuplicateSchema = z.object({
   number: z.number().int().positive(),

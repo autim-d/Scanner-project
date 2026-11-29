@@ -24,10 +24,59 @@ export function errorResponse(
   return c.json(payload, status);
 }
 
+export const MAX_JSON_BODY_BYTES = 524_288; // 512 KiB
+
 export async function parseJsonBody<T>(c: Context, schema: ZodType<T>): Promise<T> {
+  const contentLength = c.req.header('Content-Length');
+  if (contentLength) {
+    const parsedLen = Number.parseInt(contentLength, 10);
+    if (Number.isFinite(parsedLen) && parsedLen > MAX_JSON_BODY_BYTES) {
+      throw new ApiHttpError(413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds maximum size');
+    }
+  }
+
+  let rawText: string;
+  const bodyStream = c.req.raw.body;
+  if (bodyStream) {
+    const reader = bodyStream.getReader();
+    const decoder = new TextDecoder();
+    const parts: string[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_JSON_BODY_BYTES) {
+          await reader.cancel();
+          throw new ApiHttpError(413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds maximum size');
+        }
+        parts.push(decoder.decode(value, { stream: true }));
+      }
+      parts.push(decoder.decode());
+      rawText = parts.join('');
+    } catch (err) {
+      if (err instanceof ApiHttpError) {
+        throw err;
+      }
+      throw new ApiHttpError(400, 'INVALID_JSON', 'Request body must be valid JSON');
+    }
+  } else {
+    try {
+      rawText = await c.req.text();
+    } catch {
+      throw new ApiHttpError(400, 'INVALID_JSON', 'Request body must be valid JSON');
+    }
+    if (new TextEncoder().encode(rawText).byteLength > MAX_JSON_BODY_BYTES) {
+      throw new ApiHttpError(413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds maximum size');
+    }
+  }
+
   let raw: unknown;
   try {
-    raw = await c.req.json();
+    raw = JSON.parse(rawText);
   } catch {
     throw new ApiHttpError(400, 'INVALID_JSON', 'Request body must be valid JSON');
   }

@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requireAdmin, requireScanner } from './lib/auth.js';
 import { ApiHttpError, errorResponse } from './lib/errors.js';
+import { enforceRateLimit, getClientIp } from './lib/rateLimit.js';
 import { eventsRoutes } from './routes/events.js';
 import { invitationsRoutes } from './routes/invitations.js';
 import { scannerRoutes } from './routes/scanner.js';
@@ -11,6 +12,22 @@ import { typesRoutes } from './routes/types.js';
 import type { AppBindings } from './types.js';
 
 const app = new Hono<AppBindings>();
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('X-Frame-Options', 'DENY');
+});
+
+app.use('/api/*', async (c, next) => {
+  if (c.req.method !== 'OPTIONS') {
+    await enforceRateLimit(c.env.RL_GLOBAL, `global:${getClientIp(c)}`);
+  }
+  await next();
+});
 
 app.use(
   '/api/*',

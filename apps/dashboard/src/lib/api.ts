@@ -309,6 +309,13 @@ export function createApiClient(
       );
     },
 
+    purgeEvent(eventId: string): Promise<{ purgedInvitations: number; purgedScanEvents: number }> {
+      return request(`/api/events/${encodeURIComponent(eventId)}/purge`, {
+        method: 'POST',
+        body: JSON.stringify({ confirm: true }),
+      });
+    },
+
     async downloadCsv(eventId: string, includeTokens = false): Promise<Blob> {
       const secret = getSecret();
       const headers = new Headers();

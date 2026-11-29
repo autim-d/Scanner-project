@@ -137,3 +137,11 @@ curl http://127.0.0.1:8787/api/health
 - `fflate` (`apps/dashboard`): Lightweight streaming ZIP writer (`ZipPassThrough`) to package up to 800+ invitations in `<= 150`-image ZIP parts client-side.
 - `@napi-rs/canvas` (`apps/dashboard`, dev): Native Node Canvas implementation used in Vitest to verify 2D rendering and 800-image export performance.
 - `jsqr` (`apps/dashboard`, dev): Pure-JS QR decoder used in Vitest to verify rendered QR payloads before and after JPEG compression.
+
+## Security & Post-Event Purge (Stage 6)
+
+See [SECURITY.md](./SECURITY.md) for the full threat model and implemented controls:
+
+- **Rate limiting (Workers Free `[[ratelimits]]`):** `RL_GLOBAL` (120 req/60s per `CF-Connecting-IP`), `RL_AUTH_FAIL` (10 failed auths/60s per IP), and `RL_SYNC` (30 syncs/60s per scanner+IP).
+- **Security headers & strict input validation:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` on API & Pages (`apps/dashboard/public/_headers`); strict Zod schemas (`.strict()`); 512 KiB streaming JSON body cap; CSV formula-injection prefixing.
+- **Post-event purge:** Use the **Danger Zone** in Event Detail (requires typing `PURGE`) or `POST /api/events/:id/purge` with `{"confirm": true}` to delete `scan_events`, `invitations`, and `design_assets`, archive the event, and revoke active scanners.
