@@ -385,7 +385,7 @@ export function createApiClient(
       const all: Invitation[] = [];
       let cursor: number | undefined;
       do {
-        const sp = new URLSearchParams({ limit: '500' });
+        const sp = new URLSearchParams({ limit: '200' });
         if (typeId) sp.set('typeId', typeId);
         if (cursor !== undefined) sp.set('cursor', String(cursor));
         const page = await request<ListInvitationsResponse>(

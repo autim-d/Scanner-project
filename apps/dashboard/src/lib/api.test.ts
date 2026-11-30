@@ -96,4 +96,44 @@ describe('createApiClient', () => {
     expect(ApiClientError).toBeDefined();
     vi.unstubAllGlobals();
   });
+
+  it('paginates listAllInvitations with limit=200 (within server max)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            invitations: [{ number: 1 }, { number: 2 }],
+            cursor: '2',
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            invitations: [{ number: 3 }],
+            cursor: null,
+          }),
+          { status: 200 }
+        )
+      );
+
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createApiClient(() => 'secret', '');
+    const all = await client.listAllInvitations('evt-1', 'type-1');
+
+    expect(all.map((i) => i.number)).toEqual([1, 2, 3]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/events/evt-1/invitations?limit=200&typeId=type-1',
+      expect.any(Object)
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/events/evt-1/invitations?limit=200&typeId=type-1&cursor=2',
+      expect.any(Object)
+    );
+    vi.unstubAllGlobals();
+  });
 });
