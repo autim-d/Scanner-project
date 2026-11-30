@@ -3,7 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-09-01"
 
 [vars]
-DASHBOARD_ORIGIN = "http://invite-dashboard-f2o.pages.dev"
+DASHBOARD_ORIGIN = "https://invite-dashboard-f2o.pages.dev"
 
 [[d1_databases]]
 binding = "invite_db"
